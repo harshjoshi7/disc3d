@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>disc3d viewer</title>
+<style>
+  :root { --bg: #0f1115; --panel: #181b22; --text: #e8eaf0; --muted: #9aa3b2; --line: #2a2f3a; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+  #view { position: fixed; inset: 0; }
+  #panel { position: fixed; top: 12px; left: 12px; width: 290px; background: var(--panel); border: 1px solid var(--line);
+           border-radius: 8px; padding: 12px 14px; }
+  h1 { font-size: 15px; margin: 0 0 6px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  label { display: block; margin: 8px 0 3px; color: var(--muted); font-size: 12px; }
+  select, input[type=range] { width: 100%; }
+  #bar { height: 12px; border-radius: 3px; margin-top: 10px; }
+  #ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  #peak { margin-top: 8px; font-size: 13px; }
+  @media (max-width: 600px) { #panel { left: 8px; right: 8px; width: auto; } }
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="panel">
+  <h1>disc3d: disc sector with web holes</h1>
+  <div class="muted" id="desc">Loading…</div>
+  <label for="field">Result</label>
+  <select id="field"></select>
+  <label for="copies">Sectors shown: <span id="ncopies"></span></label>
+  <input id="copies" type="range" min="1" max="40" value="10">
+  <label><input id="full" type="checkbox" checked> mirror to full thickness</label>
+  <div id="bar"></div>
+  <div id="ticks"><span id="lo"></span><span id="hi"></span></div>
+  <div id="peak"></div>
+  <div class="muted" style="margin-top:8px">Drag to rotate, scroll to zoom, right-drag to pan.</div>
+</div>
+<script src="data.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const D = window.DISC3D;
+const view = document.getElementById("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x0f1115);
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 1, 5000);
+camera.up.set(0, 0, 1);
+camera.position.set(260, -320, 260);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(120, 60, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x303040, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(300, -200, 400); scene.add(sun);
+
+// turbo-like colour map
+function cmap(t) {
+  const c = [[0.19,0.07,0.23],[0.27,0.42,0.89],[0.15,0.76,0.86],[0.44,0.98,0.43],[0.89,0.87,0.2],[0.98,0.5,0.13],[0.71,0.09,0.04]];
+  t = Math.min(1, Math.max(0, t)) * (c.length - 1); const i = Math.min(c.length - 2, Math.floor(t)); const f = t - i;
+  return c[i].map((v, k) => v + f * (c[i + 1][k] - v));
+}
+const geom = new THREE.BufferGeometry();
+geom.setAttribute("position", new THREE.Float32BufferAttribute(D.positions, 3));
+geom.setIndex(D.indices);
+geom.computeVertexNormals();
+const colors = new Float32Array(D.positions.length);
+geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const group = new THREE.Group(); scene.add(group);
+const alpha = D.meta.alpha_rad;
+
+function rebuild() {
+  group.clear();
+  const n = +document.getElementById("copies").value;
+  document.getElementById("ncopies").textContent = `${n} (${(n * alpha * 180 / Math.PI).toFixed(0)}°)`;
+  const zs = document.getElementById("full").checked ? [1, -1] : [1];
+  for (let k = 0; k < n; k++) {
+    for (const zf of zs) {
+      const m = new THREE.Mesh(geom, mat);
+      // even copies: rotate by k*alpha; odd copies: mirror about theta = 0 then rotate by (k+1)*alpha
+      const mirror = k % 2 === 1;
+      const rot = new THREE.Matrix4().makeRotationZ((mirror ? k + 1 : k) * alpha);
+      const sc = new THREE.Matrix4().makeScale(1, mirror ? -1 : 1, zf);
+      m.applyMatrix4(rot.multiply(sc));
+      group.add(m);
+    }
+  }
+}
+function recolor() {
+  const key = document.getElementById("field").value; const F = D.fields[key]; const v = F.values;
+  let lo = Infinity, hi = -Infinity; for (const x of v) { if (x < lo) lo = x; if (x > hi) hi = x; }
+  for (let i = 0; i < v.length; i++) { const c = cmap((v[i] - lo) / (hi - lo || 1)); colors.set(c, 3 * i); }
+  geom.attributes.color.needsUpdate = true;
+  document.getElementById("lo").textContent = `${lo.toFixed(1)} ${F.unit}`;
+  document.getElementById("hi").textContent = `${hi.toFixed(1)} ${F.unit}`;
+  document.getElementById("bar").style.background = "linear-gradient(90deg," +
+    [0, .17, .33, .5, .67, .83, 1].map(t => `rgb(${cmap(t).map(x => Math.round(255 * x)).join(",")})`).join(",") + ")";
+  document.getElementById("peak").textContent = `Peak: ${hi.toFixed(1)} ${F.unit}`;
+}
+const sel = document.getElementById("field");
+for (const k of Object.keys(D.fields)) { const o = document.createElement("option"); o.value = o.textContent = k; sel.appendChild(o); }
+document.getElementById("desc").textContent = D.meta.description;
+sel.onchange = recolor; document.getElementById("copies").oninput = rebuild; document.getElementById("full").onchange = rebuild;
+rebuild(); recolor();
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

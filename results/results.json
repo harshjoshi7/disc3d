@@ -1,0 +1,102 @@
+{
+  "plate_thin": {
+    "Kt_fe": 3.0397225,
+    "Kt_ref": 3.023492222222222,
+    "error": 0.005368056732042437,
+    "Kt_peak_3d": 3.04946,
+    "z_peak_mm": 0.08333333333333326,
+    "nodes": 20058,
+    "elements": 10042
+  },
+  "plate_thick": {
+    "Kt_fe": 3.0616625,
+    "Kt_ref": 3.023492222222222,
+    "error": 0.012624566220885924,
+    "Kt_peak_3d": 3.13832,
+    "z_peak_mm": 0.0999999999999994,
+    "nodes": 36557,
+    "elements": 21668
+  },
+  "axisym": {
+    "bore_s1_MPa": 463.2870216192288,
+    "hub_fillet_s1_MPa": 850.9291010504081,
+    "rim_growth_mm": 0.8377186065017483,
+    "kirsch_hole_MPa": 951.1276375597496,
+    "kirsch_life": 13552.536687166667,
+    "membrane_sr_MPa": 438.4238143345131,
+    "membrane_st_MPa": 364.1438054437897
+  },
+  "nohole": {
+    "bore_s1_MPa": 464.05351494057044,
+    "hub_fillet_s1_MPa": 858.6660750573442,
+    "rim_growth_mm": 0.8377220958575607,
+    "nodes": 155227,
+    "elements": 105728,
+    "solve_s": 71.93205070495605
+  },
+  "cad_volume_check": {
+    "cad_cm3": 50.99183412966779,
+    "analytic_cm3": 50.991834161486295
+  },
+  "hole_convergence": [
+    {
+      "h_hole_mm": 1.2,
+      "nodes": 159618,
+      "elements": 108480,
+      "solve_s": 80.48536825180054,
+      "bore_s1_MPa": 463.9700599387348,
+      "hub_fillet_s1_MPa": 857.2085665964744,
+      "rim_growth_mm": 0.8459508036764731,
+      "hole_peak_s1_MPa": 1013.6546155764313,
+      "hole_peak_z_mm": 3.7860109373920037,
+      "hole_peak_angle_deg": 98.6835326899847,
+      "mid_pitch_sr_MPa": 464.7300845991655,
+      "mid_pitch_st_MPa": 349.2920404008345
+    },
+    {
+      "h_hole_mm": 0.6,
+      "nodes": 179854,
+      "elements": 122196,
+      "solve_s": 79.22823238372803,
+      "bore_s1_MPa": 463.13591685729875,
+      "hub_fillet_s1_MPa": 856.9406232468529,
+      "rim_growth_mm": 0.8459548018419172,
+      "hole_peak_s1_MPa": 993.8156044865198,
+      "hole_peak_z_mm": 1.818938893816624,
+      "hole_peak_angle_deg": 92.24635647160301,
+      "mid_pitch_sr_MPa": 464.6162376987089,
+      "mid_pitch_st_MPa": 349.2137067457355
+    },
+    {
+      "h_hole_mm": 0.3,
+      "nodes": 246208,
+      "elements": 168607,
+      "solve_s": 135.21512055397034,
+      "bore_s1_MPa": 463.51453178231094,
+      "hub_fillet_s1_MPa": 857.2704875403683,
+      "rim_growth_mm": 0.845954793867468,
+      "hole_peak_s1_MPa": 991.1880738658809,
+      "hole_peak_z_mm": 2.2856579600898512,
+      "hole_peak_angle_deg": 92.21968385577503,
+      "mid_pitch_sr_MPa": 464.71970792370286,
+      "mid_pitch_st_MPa": 349.24562540963035
+    }
+  ],
+  "hole": {
+    "h_hole_mm": 0.3,
+    "nodes": 246208,
+    "elements": 168607,
+    "solve_s": 135.21512055397034,
+    "bore_s1_MPa": 463.51453178231094,
+    "hub_fillet_s1_MPa": 857.2704875403683,
+    "rim_growth_mm": 0.845954793867468,
+    "hole_peak_s1_MPa": 991.1880738658809,
+    "hole_peak_z_mm": 2.2856579600898512,
+    "hole_peak_angle_deg": 92.21968385577503,
+    "mid_pitch_sr_MPa": 464.71970792370286,
+    "mid_pitch_st_MPa": 349.24562540963035
+  },
+  "hole_life_3d": 10341.788481174219,
+  "viewer_triangles": 23328,
+  "runtime_s": 390.5105700492859
+}

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "disc3d"
+version = "0.1.0"
+description = "Parametric 3D CAD to FEA pipeline for an aero-engine disc sector with web holes: build123d, Gmsh, CalculiX, three.js viewer"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = [
+  "build123d>=0.14",
+  "gmsh>=4.15",
+  "numpy>=2",
+  "scipy>=1.11",
+  "matplotlib>=3.8",
+  "axidisc @ git+https://github.com/stonednoob/axidisc",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
