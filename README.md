@@ -2,7 +2,7 @@
 
 **Parametric 3D CAD → mesh → FEA → 3D viewer pipeline for an aero-engine disc sector with axial web holes, built on established open-source tools:** [build123d](https://github.com/gumyr/build123d) (OpenCascade CAD kernel), [Gmsh](https://gmsh.info) (meshing), [CalculiX](http://www.dhondt.de/) (FE solver) and [three.js](https://threejs.org) (browser viewer).
 
-It is the 3D companion of [AxiDisc](https://github.com/stonednoob/axidisc), my axisymmetric disc analysis code. AxiDisc can only estimate the stress at the non-axisymmetric web holes with an analytical (Kirsch) factor; disc3d models the holes in 3D and checks that estimate.
+It is the 3D companion of [AxiDisc](https://github.com/harshjoshi7/axidisc), my axisymmetric disc analysis code. AxiDisc can only estimate the stress at the non-axisymmetric web holes with an analytical (Kirsch) factor; disc3d models the holes in 3D and checks that estimate.
 
 > **Scope.** Illustrative geometry, loads and handbook material data (Ti-6Al-4V). For learning and early design screening, not certification. Check every result independently.
 

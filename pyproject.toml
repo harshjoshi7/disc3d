@@ -14,7 +14,7 @@ dependencies = [
   "numpy>=2",
   "scipy>=1.11",
   "matplotlib>=3.8",
-  "axidisc @ git+https://github.com/stonednoob/axidisc",
+  "axidisc @ git+https://github.com/harshjoshi7/axidisc",
 ]
 
 [project.optional-dependencies]
