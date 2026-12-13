@@ -6,6 +6,8 @@
 4. Hole peak against the AxiDisc Kirsch estimate; LCF life with the 3D peak.
 5. CAD (STEP), viewer data and figures.
 Writes results/results.json, results/figures/*.png, results/disc_sector.step, viewer/data.js.
+With --out DIR everything (results, figures, STEP, viewer data.js and solver scratch) goes to DIR
+instead, and the tracked references are left untouched.
 """
 import json
 import sys
@@ -30,9 +32,11 @@ from disc3d.export import write_viewer_data  # noqa: E402
 from disc3d.mesh import mesh_step  # noqa: E402
 from disc3d.solve import solve  # noqa: E402
 
-RES = ROOT / "results"
+OUT = Path(sys.argv[sys.argv.index("--out") + 1]).resolve() if "--out" in sys.argv else None
+RES = OUT if OUT else ROOT / "results"
 FIG = RES / "figures"
-WORK = ROOT / "work"           # solver scratch (git-ignored)
+WORK = OUT / "work" if OUT else ROOT / "work"           # solver scratch (git-ignored)
+VIEWER_DATA = OUT / "viewer_data.js" if OUT else ROOT / "viewer" / "data.js"
 FIG.mkdir(parents=True, exist_ok=True)
 
 
@@ -118,10 +122,13 @@ def main():
     th = np.arctan2(X[:, 1], X[:, 0])
     ur = r.U[:, 0] * np.cos(th) + r.U[:, 1] * np.sin(th)
     ntri = write_viewer_data(
-        ROOT / "viewer" / "data.js", X, tm.elems,
+        VIEWER_DATA, X, tm.elems,
         {"von Mises stress": (r.von_mises() / 1e6, "MPa"), "max principal stress": (r.principal_max() / 1e6, "MPa"),
          "temperature": (r.T, "°C"), "radial displacement": (ur * 1e3, "mm")},
-        {"alpha_rad": m.alpha, "description": f"Ti-6Al-4V disc, {m.n_holes} axial web holes, 12,500 rpm, 120 MPa rim load, "
+        {"alpha_rad": m.alpha,
+         # solver values (all nodes, incl. mid-side), shown next to the viewer's corner-node maximum
+         "solver_peaks": {"max principal stress": {"value": best["hole_peak_s1_MPa"], "where": "web hole, finest mesh"}},
+         "description": f"Ti-6Al-4V disc, {m.n_holes} axial web holes, 12,500 rpm, 120 MPa rim load, "
                                               f"150/300 °C bore/rim. CalculiX C3D10, {len(tm.nodes):,} nodes per sector."})
     out["viewer_triangles"] = int(ntri)
 

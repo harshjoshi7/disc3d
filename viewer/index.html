@@ -102,7 +102,10 @@ function recolor() {
   document.getElementById("hi").textContent = `${hi.toFixed(1)} ${F.unit}`;
   document.getElementById("bar").style.background = "linear-gradient(90deg," +
     [0, .17, .33, .5, .67, .83, 1].map(t => `rgb(${cmap(t).map(x => Math.round(255 * x)).join(",")})`).join(",") + ")";
-  document.getElementById("peak").textContent = `Peak: ${hi.toFixed(1)} ${F.unit}`;
+  // The viewer colours the surface corner nodes only, so its maximum is not the solver peak.
+  const sp = (D.meta.solver_peaks || {})[key];
+  document.getElementById("peak").textContent = `Max on the drawn surface (corner nodes): ${hi.toFixed(1)} ${F.unit}. ` +
+    (sp ? `Solver peak: ${sp.value.toFixed(1)} ${F.unit} (${sp.where}).` : "Solver peaks: results/results.json.");
 }
 const sel = document.getElementById("field");
 for (const k of Object.keys(D.fields)) { const o = document.createElement("option"); o.value = o.textContent = k; sel.appendChild(o); }
