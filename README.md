@@ -76,7 +76,8 @@ then open http://127.0.0.1:8766. The viewer draws the corner nodes of the surfac
 - `r_hole` and `hole_radius` must be finite and positive.
 - The hole must lie inside the flat web, clear of the hub and rim fillets. For the example disc that is r = 0.1077 to 0.1729 m.
 - Neighbouring holes must not touch: 2 r sin(π/n) − 2a > 1 µm. For example, 120 holes of 4 mm radius on r = 0.150 m overlap.
- the build, `build_sector` checks that the solid is valid. Its volume must match the revolved profile minus the half hole (relative tolerance 1e-6). With a hole there must be exactly one hole face of the right radius and position. `with_hole=False` ignores the hole parameters.
+
+After the build, `build_sector` checks that the solid is valid. Its volume must match the revolved profile minus the half hole (relative tolerance 1e-6). With a hole there must be exactly one hole face of the right radius and position. `with_hole=False` ignores the hole parameters.
 
 `run_all.py --out DIR` writes every output, including the viewer data and the solver scratch, to DIR and leaves the tracked results untouched.
 
