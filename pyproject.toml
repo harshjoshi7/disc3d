@@ -14,7 +14,8 @@ dependencies = [
   "numpy>=2",
   "scipy>=1.11",
   "matplotlib>=3.8",
-  "axidisc @ git+https://github.com/harshjoshi7/axidisc",
+  # fixed commit, so that a change in AxiDisc cannot alter the disc3d results unnoticed
+  "axidisc @ git+https://github.com/harshjoshi7/axidisc@547344547f9d006c7c0f652b83d14c50f09de821",
 ]
 
 [project.optional-dependencies]
