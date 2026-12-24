@@ -18,23 +18,36 @@
   #bar { height: 12px; border-radius: 3px; margin-top: 10px; }
   #ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
   #peak { margin-top: 8px; font-size: 13px; }
-  @media (max-width: 600px) { #panel { left: 8px; right: 8px; width: auto; } }
+  #more { display: none; }
+  #note { position: fixed; inset: 45% 24px auto; text-align: center; color: var(--text); }
+  @media (min-width: 601px) { #note { left: 330px; } }
+  @media (max-width: 600px) {
+    #panel { left: 8px; right: 8px; width: auto; padding: 8px 12px 10px; }
+    #panel h1 { padding-right: 84px; min-height: 36px; }
+    #panel select { min-height: 40px; } #panel input[type=range] { height: 36px; }
+    #more { display: block; position: absolute; top: 4px; right: 6px; min-width: 76px; min-height: 40px; font: inherit; font-size: 13px;
+            color: var(--text); background: none; border: 1px solid var(--line); border-radius: 6px; }
+    #panel:not(.open) .extra { display: none; }
+  }
 </style>
 </head>
 <body>
 <div id="view"></div>
 <div id="panel">
   <h1>disc3d: disc sector with web holes</h1>
-  <div class="muted" id="desc">Loading…</div>
+  <button type="button" id="more" aria-expanded="false" aria-controls="panel">More</button>
+  <div class="muted extra" id="desc">Loading…</div>
   <label for="field">Result</label>
   <select id="field"></select>
-  <label for="copies">Sectors shown: <span id="ncopies"></span></label>
-  <input id="copies" type="range" min="1" max="40" value="10">
-  <label><input id="full" type="checkbox" checked> mirror to full thickness</label>
+  <div class="extra">
+    <label for="copies">Sectors shown: <span id="ncopies"></span></label>
+    <input id="copies" type="range" min="1" max="40" value="10">
+    <label><input id="full" type="checkbox" checked> mirror to full thickness</label>
+  </div>
   <div id="bar"></div>
   <div id="ticks"><span id="lo"></span><span id="hi"></span></div>
-  <div id="peak"></div>
-  <div class="muted" style="margin-top:8px">Drag to rotate, scroll to zoom, right-drag to pan.</div>
+  <div id="peak" class="extra"></div>
+  <div class="muted extra" style="margin-top:8px">Drag to rotate, scroll to zoom, right-drag to pan.</div>
 </div>
 <script src="data.js"></script>
 <script type="importmap">
@@ -51,19 +64,32 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 const D = window.DISC3D;
 const view = document.getElementById("view");
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(window.devicePixelRatio);
-renderer.setSize(innerWidth, innerHeight);
-renderer.setClearColor(0x0f1115);
-view.appendChild(renderer.domElement);
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch {
+  const p = document.createElement("p"); p.id = "note"; p.setAttribute("role", "status");
+  p.textContent = "This browser cannot show the 3D view (WebGL is off). The stress range and peak values still work.";
+  document.body.append(p); document.getElementById("panel").classList.add("open");
+}
+if (renderer) {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x0f1115);
+  view.appendChild(renderer.domElement);
+}
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 1, 5000);
 camera.up.set(0, 0, 1);
-camera.position.set(260, -320, 260);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(120, 60, 0);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x303040, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(300, -200, 400); scene.add(sun);
+const TARGET = new THREE.Vector3(120, 60, 0), START = new THREE.Vector3(260, -320, 260);
+// a tall, narrow screen needs the camera further back to fit the same width
+camera.position.copy(TARGET).addScaledVector(START.sub(TARGET), Math.max(1, 1.05 / camera.aspect));
+const controls = new OrbitControls(camera, renderer ? renderer.domElement : view);
+controls.target.copy(TARGET);
+// the picture only changes when something moves, so draw then and not 60 times a second
+let queued = false;
+function draw() {
+  if (!renderer || queued) return;
+  queued = true;
+  requestAnimationFrame(() => { queued = false; renderer.render(scene, camera); });
+}
 
 // turbo-like colour map
 function cmap(t) {
@@ -77,10 +103,24 @@ geom.setIndex(D.indices);
 geom.computeVertexNormals();
 const colors = new Float32Array(D.positions.length);
 geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+// Unlit, so a colour on the model is exactly the colour on the scale; edge lines show the shape instead of shading.
+const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+const lineMat = new THREE.LineBasicMaterial({ color: 0x0b1020 });
+const EDGES = splitEdges();
 const group = new THREE.Group(); scene.add(group);
 const alpha = D.meta.alpha_rad;
 
+// Sharp edges of one sector, sorted by the cut they lie on, so the joins between sectors stay invisible.
+function splitEdges() {
+  const e = new THREE.EdgesGeometry(geom, 30).attributes.position, out = { body: [], start: [], end: [], middle: [] };
+  const on = { start: (x, y) => Math.abs(y) < 0.01, end: (x, y) => Math.abs(x * Math.sin(D.meta.alpha_rad) - y * Math.cos(D.meta.alpha_rad)) < 0.01, middle: (x, y, z) => Math.abs(z) < 0.01 };
+  for (let i = 0; i < e.count; i += 2) {
+    const a = [e.getX(i), e.getY(i), e.getZ(i)], b = [e.getX(i + 1), e.getY(i + 1), e.getZ(i + 1)];
+    const where = Object.keys(on).filter(k => on[k](...a) && on[k](...b));
+    for (const k of where.length ? where : ["body"]) out[k].push(...a, ...b);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, p]) => [k, new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(p, 3))]));
+}
 function rebuild() {
   group.clear();
   const n = +document.getElementById("copies").value;
@@ -95,14 +135,22 @@ function rebuild() {
       const sc = new THREE.Matrix4().makeScale(1, mirror ? -1 : 1, zf);
       m.applyMatrix4(rot.multiply(sc));
       group.add(m);
+      const cuts = ["body"];
+      if (n < 40 && k === 0) cuts.push("start");
+      if (n < 40 && k === n - 1) cuts.push(mirror ? "start" : "end");
+      if (zs.length === 1) cuts.push("middle");
+      for (const c of cuts) m.add(new THREE.LineSegments(EDGES[c], lineMat));
     }
   }
+  draw();
 }
 function recolor() {
   const key = document.getElementById("field").value; const F = D.fields[key]; const v = F.values;
   let lo = Infinity, hi = -Infinity; for (const x of v) { if (x < lo) lo = x; if (x > hi) hi = x; }
-  for (let i = 0; i < v.length; i++) { const c = cmap((v[i] - lo) / (hi - lo || 1)); colors.set(c, 3 * i); }
+  const q = new THREE.Color();
+  for (let i = 0; i < v.length; i++) q.setRGB(...cmap((v[i] - lo) / (hi - lo || 1)), THREE.SRGBColorSpace).toArray(colors, 3 * i);
   geom.attributes.color.needsUpdate = true;
+  draw();
   document.getElementById("lo").textContent = `${lo.toFixed(1)} ${F.unit}`;
   document.getElementById("hi").textContent = `${hi.toFixed(1)} ${F.unit}`;
   document.getElementById("bar").style.background = "linear-gradient(90deg," +
@@ -115,10 +163,17 @@ function recolor() {
 const sel = document.getElementById("field");
 for (const k of Object.keys(D.fields)) { const o = document.createElement("option"); o.value = o.textContent = k; sel.appendChild(o); }
 document.getElementById("desc").textContent = D.meta.description;
+const more = document.getElementById("more");
+more.onclick = () => { const open = document.getElementById("panel").classList.toggle("open"); more.textContent = open ? "Less" : "More"; more.setAttribute("aria-expanded", open); };
 sel.onchange = recolor; document.getElementById("copies").oninput = rebuild; document.getElementById("full").onchange = rebuild;
-rebuild(); recolor();
-addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+function resize() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  if (renderer) renderer.setSize(innerWidth, innerHeight);
+  draw();
+}
+controls.addEventListener("change", draw);
+rebuild(); recolor(); controls.update(); resize();
+addEventListener("resize", resize);
 </script>
 </body>
 </html>
